@@ -93,15 +93,12 @@ $PY -m streamlit run app.py --server.port 8501 --server.headless true   # 面板
 
 ### 3.3 网络与代理（这台机器的特俗性，必读）
 
-- git 访问 GitHub 必须走用户本地代理 **7890**，且要**清掉环境变量里的 http_proxy**（沙箱代理 49899/59244 对 GitHub 返回 502）：
+- git 网络通道会变化：**先用当前默认通道 + 显式 GCM 凭据**（2026-12-10 实测成功）；显式指定 7890 当时反而空响应，只有默认通道失败且 `ls-remote` 验证可用时才用 7890 备选。当前成功命令：
 
 ```bash
-env -u http_proxy -u https_proxy -u HTTP_PROXY -u HTTPS_PROXY \
-  git -c http.proxy=http://127.0.0.1:7890 \
-      -c https.proxy=http://127.0.0.1:7890 \
-      -c gc.auto=0 \
-      -c credential.helper="C:/Users/abigail/.workbuddy/binaries/PortableGit/versions/1.2.0/mingw64/bin/git-credential-manager.exe" \
-      push origin main
+git -c gc.auto=0 \
+    -c credential.helper="C:/Users/abigail/.workbuddy/binaries/PortableGit/versions/1.2.0/mingw64/bin/git-credential-manager.exe" \
+    push origin main
 ```
 
 推送前必须 `git ls-remote origin main` 并 fetch 检查分叉；日常健康检查/离线 bundle 备份见 `docs/仓库运维与恢复.md` 与 `scripts/git_health.py`。禁止多个会话并发写 `.git`。
@@ -247,9 +244,8 @@ config.yaml；③补 requirements.txt 和 README；④给关键纯函数写单�
 铁律里的量纲案例当测试用例）。每完成一项：重新生成报告核对数字、commit、push。
 
 【环境】Python 用 C:/Users/abigail/.workbuddy/binaries/python/envs/default/
-Scripts/python.exe。git 走代理：env -u http_proxy -u https_proxy -u HTTP_PROXY
--u HTTPS_PROXY git -c http.proxy=http://127.0.0.1:7890 -c https.proxy=
-http://127.0.0.1:7890 push origin main。
+Scripts/python.exe。git 先用默认通道 + 显式 GCM 凭据，完整命令与 7890 备选口径见 §3.3；
+推送前必须 ls-remote + fetch 检查分叉。
 
 【纪律】改数据解析逻辑必须换缓存版本号（ri_v2→ri_v3）重跑全链路；禁止未来函数
 （t 日状态最早 t+1 生效）；风控不满足就输出观望（fail-closed）；所有函数 docstring
