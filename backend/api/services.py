@@ -108,7 +108,8 @@ def position_risk_review(session: Session, asof: date | None = None) -> dict:
         return {"asof": None, "rows": [], "total_margin_est": 0.0,
                 "portfolio_margin": {"standalone": 0.0, "relief": 0.0,
                                      "covered_contracts": 0, "pairs": []},
-                "max_loss_level": None, "expiry_week": [], "price_limit_hits": []}
+                "max_loss_level": None, "expiry_week": [], "price_limit_hits": [],
+                "strike_corrections": []}
 
     snaps = {s.position_id: s for s in session.execute(
         select(PositionSnapshot).where(PositionSnapshot.date == asof)).scalars().all()}
@@ -117,6 +118,9 @@ def position_risk_review(session: Session, asof: date | None = None) -> dict:
 
     rows: list[dict] = []
     legs: list[tuple] = []          # 组合保证金入参：(code, qty, cur_px, spot)
+    # M9-② 除权行权价修正表（§20 P3-7）：缺表/坏表 fail-soft → 空事件，行权价维持代码数字
+    from vol.ex_rights import load_events as _xr_load, true_strike as _xr_true
+    xr_events = _xr_load()
     for p in positions:
         s = snaps.get(p.id)
         if s is None:
@@ -140,6 +144,15 @@ def position_risk_review(session: Session, asof: date | None = None) -> dict:
                 band = pr.price_limit_band(prev_px, prev2.spot, pr.kind_from_code(p.code))
                 if band and not (band[0] <= cur_px <= band[1]):
                     limit_hit = "UP" if cur_px > band[1] else "DOWN"
+        # M9-② 除权行权价修正：代码数字 − (open_date, asof] 内、到期日跨过的累计分红。
+        # demo 账本码解析失败 → None（fail-soft，维持原口径）。
+        strike_corr, true_k = None, None
+        try:
+            from vol.contracts import parse_contract_code as _pcc
+            spec = _pcc(p.code)
+            true_k, strike_corr = _xr_true(spec.strike, exp, p.open_date, asof, xr_events)
+        except (ValueError, Exception):
+            pass
         rows.append({
             "code": p.code, "qty": qty, "open_px": p.open_px, "cur_px": round(cur_px, 4),
             "unrealized_pnl": round(pr.unrealized_pnl(s.mv, qty, p.open_px), 2),
@@ -149,6 +162,8 @@ def position_risk_review(session: Session, asof: date | None = None) -> dict:
             "trading_days_left": td_left,
             "expiry_week": td_left is not None and td_left <= pr.EXPIRY_WEEK_DAYS,
             "price_limit_hit": limit_hit,
+            "strike_correction": strike_corr,
+            "true_strike": round(true_k, 4) if true_k is not None else None,
         })
 
     levels = [r["loss_level"] for r in rows if r["loss_level"]]
@@ -164,6 +179,9 @@ def position_risk_review(session: Session, asof: date | None = None) -> dict:
         "max_loss_level": "STRONG" if "STRONG" in levels else ("WARN" if "WARN" in levels else None),
         "expiry_week": [r["code"] for r in rows if r["expiry_week"]],
         "price_limit_hits": [f"{r['code']}({r['price_limit_hit']})" for r in rows if r["price_limit_hit"]],
+        # M9-② 除权修正摘要：仅列修正额 > 0 的持仓（"code(-0.055)"，明细见行 strike_correction/true_strike）
+        "strike_corrections": [f"{r['code']}(-{r['strike_correction']:.3f})"
+                               for r in rows if r.get("strike_correction")],
     }
 
 

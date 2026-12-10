@@ -19,6 +19,7 @@ datas = [
     ("backend/db", "backend/db"),
     ("backend/api", "backend/api"),
     ("backend/config.yaml", "backend"),
+    ("data/ex_rights_510050.csv", "data"),
 ]
 binaries = []
 # 缓存种子（可选）：有则离线首启即有历史面板
@@ -29,7 +30,7 @@ hiddenimports = [
     "streamlit", "plotly", "akshare", "pandas", "numpy",
     "sqlalchemy", "requests", "bs4", "lxml", "py_mini_racer",
     "vol.pricing.curve", "vol.pricing.bs", "vol.signals", "vol.calendar",
-    "vol.contracts", "vol.opslog", "vol.position_risk",
+    "vol.contracts", "vol.opslog", "vol.position_risk", "vol.ex_rights",
     "db.session", "db.models",
 ]
 
