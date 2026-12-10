@@ -21,8 +21,8 @@
 ## 快速开始
 
 ```bash
-# 环境（Windows，隔离 venv 已含依赖）
-pip install -r backend/requirements.txt
+# 环境（Windows；根目录清单锁定当前实测版本）
+python -m pip install -r requirements.txt
 
 # 1) 生成 520 交易日缓存并跑管线（首次需联网，AKShare）
 python m2_run.py
@@ -37,11 +37,11 @@ streamlit run app.py --server.port 8501
 # 4) 数据库迁移（正式库 data/vol.db）
 cd backend && alembic upgrade head && cd ..
 
-# 5) 测试（27 个，全部离线）
+# 5) 测试（181 个，全部离线）
 python -m pytest backend/tests -q
 ```
 
-每日定时（交易日 15:30）可用 Windows 任务计划调用 `daily_job.py`。
+每日定时（交易日 15:30）由 Windows 任务计划 `VolDemoDaily` 调用 `jobs/scheduler.py`；2026-12-09 实跑返回 0。仓库健康检查与离线备份命令见 `docs/仓库运维与恢复.md`。
 
 ## 架构
 
@@ -52,7 +52,7 @@ vol-demo/
 │  ├─ db/             # SQLAlchemy 2.0 模型（9 表）+ Alembic 迁移 + 会话工厂
 │  ├─ api/            # FastAPI 壳层：routers/schemas/services（M5-④）
 │  ├─ config.yaml     # 全部魔法数字（window=120, vega_limit=881, ...）
-│  └─ tests/          # 27 个单测（离线，内存库）
+│  └─ tests/          # 181 个单测（离线，内存库/临时目录）
 ├─ data/vol.db        # 正式库（WAL）；data/cache/*.csv 为逐日截面缓存
 ├─ m2_run / m3_run    # 管线（调 vol 包；m3 双写正式库）
 ├─ app.py             # Streamlit 面板（读正式库 data/vol.db）

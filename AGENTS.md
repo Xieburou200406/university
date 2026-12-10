@@ -97,8 +97,14 @@ $PY -m streamlit run app.py --server.port 8501 --server.headless true   # 面板
 
 ```bash
 env -u http_proxy -u https_proxy -u HTTP_PROXY -u HTTPS_PROXY \
-  git -c http.proxy=http://127.0.0.1:7890 -c https.proxy=http://127.0.0.1:7890 push origin main
+  git -c http.proxy=http://127.0.0.1:7890 \
+      -c https.proxy=http://127.0.0.1:7890 \
+      -c gc.auto=0 \
+      -c credential.helper="C:/Users/abigail/.workbuddy/binaries/PortableGit/versions/1.2.0/mingw64/bin/git-credential-manager.exe" \
+      push origin main
 ```
+
+推送前必须 `git ls-remote origin main` 并 fetch 检查分叉；日常健康检查/离线 bundle 备份见 `docs/仓库运维与恢复.md` 与 `scripts/git_health.py`。禁止多个会话并发写 `.git`。
 
 - 首次克隆：`git clone -c http.proxy=http://127.0.0.1:7890 -c https.proxy=http://127.0.0.1:7890 https://github.com/Xieburou200406/university.git`
 - AKShare 数据源（上交所/东财/新浪）**不走** 7890 也能通，不要给数据请求挂代理。
@@ -191,14 +197,14 @@ env -u http_proxy -u https_proxy -u HTTP_PROXY -u HTTPS_PROXY \
 
 ## 8. 里程碑：从 Demo 到正式版（按此顺序推进）
 
-### M5 工程化重构（当前优先级最高）
-- [ ] 把散装脚本重构成包：`vol/` 包 + `data/` `pricing/` `signals/` `risk/` `portfolio/` `report/` 子模块；脚本只剩薄入口。
-- [ ] 配置外置 `config.yaml`：窗口 120、K=20、风控上限、费率、执行窗口、路径——代码里不许有魔法数字。
-- [ ] `requirements.txt` + 一键安装说明；`README.md`（面向用户：这是什么、怎么跑、怎么读面板）。
-- [ ] 关键纯函数（bs_price/greeks/svi/percentile/atm选取/行权价解析）补 `tests/` 单元测试——**用 §2 铁律当测试用例**（例：`parse_symbol("510050C2610M02700")["strike"] == 2.7`）。
+### M5 工程化重构（已完成；2026-12-10 簿记补勾，事实完成于 M5 期间）
+- [x] 把散装脚本重构成包：`vol/` 包 + `data/` `pricing/` `signals/` `risk/` `portfolio/` `report/` 子模块；脚本只剩薄入口。
+- [x] 配置外置 `config.yaml`：窗口 120、K=20、风控上限、费率、执行窗口、路径——代码里不许有魔法数字。
+- [x] `requirements.txt` + 一键安装说明；`README.md`（面向用户：这是什么、怎么跑、怎么读面板）。（根目录精确版本清单于 2026-12-10 补齐）
+- [x] 关键纯函数（bs_price/greeks/svi/percentile/atm选取/行权价解析）补 `tests/` 单元测试——**用 §2 铁律当测试用例**（例：`parse_symbol("510050C2610M02700")["strike"] == 2.7`）。
 
 ### M6 数据与信号强化
-- [ ] 每日定时任务真正注册运行（schtasks / 用户常开机器的方案），signal_log 持续积累。（scheduler.py 已实现；schtasks 注册被安全中心拦截，待用户手工执行）
+- [x] 每日定时任务真正注册运行（schtasks / 用户常开机器的方案），signal_log 持续积累。（`VolDemoDaily` 已注册，调用 `jobs/scheduler.py`；2026-12-09 15:30 实跑返回 0，2026-12-10 核验）
 - [x] 类比引擎特征扩充：期限结构斜率、VRP（IV−已实现波动率）、20 日动量（已实现——`m3_run.analog_states` 5 特征：iv_pct/vrp/mom20/ts_slope/skew25，daily_metric 同步落列）。
 - [x] 命中率周度复核自动化运行 + 面板展示复核历史曲线；跌破基准连续 4 周 → 面板顶部黄色警告。（M6-③ `6c597c1`，真实首跑 W43 76.1% vs 54.2%）
 

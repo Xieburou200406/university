@@ -12,3 +12,9 @@ dist/
 release/
 release2/
 *.spec.bak
+# 运行期日志不入库（历史已跟踪文件不受影响，提交时按路径精确 add）
+logs/
+logs_test_m72/
+logs_test_m73/
+backend/logs_test_m72/
+backend/logs_test_m73/

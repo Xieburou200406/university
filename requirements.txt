@@ -1,0 +1,20 @@
+# Python 3.13；当前开发环境实测版本（直接依赖，传递依赖由 pip 自动安装）
+# 安装：python -m pip install -r requirements.txt
+# 测试：python -m pytest backend/tests -q
+# 打包：python -m PyInstaller vol_demo.spec --noconfirm
+akshare==1.19.1
+pandas==3.0.6
+numpy==2.5.3
+scipy==1.18.1
+plotly==7.1.0
+streamlit==1.64.0
+requests==2.34.2
+PyYAML==6.0.3
+SQLAlchemy==2.1.4
+alembic==1.20.0
+fastapi==0.142.4
+uvicorn[standard]==0.54.0
+httpx==0.28.1
+pydantic==2.13.5
+pytest==9.1.1
+pyinstaller==6.22.3
