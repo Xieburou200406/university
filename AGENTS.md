@@ -223,6 +223,10 @@ git -c gc.auto=0 \
 - [x] 组合保证金（2026-11-13）：`vol.position_risk.estimate_portfolio_margin`——同 (cp, 到期日) 内买腿覆盖卖腿（Call 买≤卖 / Put 买≥卖），覆盖腿按行权价差×合约单位计收（min 抵扣上限=原上界），未覆盖维持单腿上界；一张长腿只覆盖一张卖腿；不可解析码 fail-soft 不抵扣。接入 `position_risk_review`（返回新增 `portfolio_margin` 明细）与 CapitalUsageRule（⑧ detail 含抵扣额）。10 新测试，全量 169 passed；真实库端到端核对通过（空账本 0/0）。
 - [x] 除权行权价修正表（2026-12-02）：`vol.ex_rights`——`data/ex_rights_510050.csv` 11 次分红（新浪 fund_etf_dividend_sina 差分，期权时代 2016-11-29 起）；口径＝真实行权价＝代码数字 − (open_date, snapshot] 内、到期日跨过的累计每份红利（除权后才开仓/到期早于除权日/到期未知 → 0，不错杀）；缺表坏行 fail-soft。接入 `position_risk_review`（行新增 strike_correction/true_strike + 摘要 strike_corrections）。局限诚实记录：合约单位调整未建模。12 新测试，全量 181 passed。
 
+### M10 面板补全与论文实验
+- [x] T4 IV 页逐合约流动性（2026-12-17）：显式按钮加载，默认/断网/缺盘口显示“—”，<40 分浅红；`score_liquidity_quotes` 统一面板与 LiquidityGate 分位口径。4 新测试，全量 185 passed。
+- [x] T5 弱势时段归因（2026-12-17）：`analysis_weak_regime.py` 只读分析层，2880 日 / 2675 类比样本 / 137 月；三假设量化 + 多空错误结构 + 固定 25%/75% 尾部过滤逐年对照。结论：中位区全样本 72.7% 高于尾部 67.5%，过滤后整体下降 2.2pp、仅 4/12 年改善，**不采用、不改引擎**；2019 与 2024-11 共同弱点是 LONG_VOL 偏向（分别占 81%/90%，命中 49.5%/22.2%）。产物 `docs/报告-弱势时段归因.md` + `report-weak-regime.html` + `data/attr_*_v1.csv`。6 新测试，全量 191 passed；M8 逐年原数字交叉核对 12/12 年一致。
+
 ---
 
 ## 9. 可直接粘贴的 Agent 主提示词

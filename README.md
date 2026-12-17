@@ -37,7 +37,7 @@ streamlit run app.py --server.port 8501
 # 4) 数据库迁移（正式库 data/vol.db）
 cd backend && alembic upgrade head && cd ..
 
-# 5) 测试（185 个，全部离线）
+# 5) 测试（191 个，全部离线）
 python -m pytest backend/tests -q
 ```
 
@@ -52,7 +52,7 @@ vol-demo/
 │  ├─ db/             # SQLAlchemy 2.0 模型（9 表）+ Alembic 迁移 + 会话工厂
 │  ├─ api/            # FastAPI 壳层：routers/schemas/services（M5-④）
 │  ├─ config.yaml     # 全部魔法数字（window=120, vega_limit=881, ...）
-│  └─ tests/          # 185 个单测（离线，内存库/临时目录/AppTest）
+│  └─ tests/          # 191 个单测（离线，内存库/临时目录/AppTest）
 ├─ data/vol.db        # 正式库（WAL）；data/cache/*.csv 为逐日截面缓存
 ├─ m2_run / m3_run    # 管线（调 vol 包；m3 双写正式库）
 ├─ app.py             # Streamlit 面板（读正式库 data/vol.db）
@@ -86,12 +86,15 @@ vol-demo/
 - 回测（修正后）：类比 +7360 vs 买入持有长波 +10
 - M8-④ 全量（2015-02 起 2842 日）：类比引擎年度命中 56%~85%，10/12 年跑赢朴素基准；
   2020 疫情 71.5% vs 54.2%、2024 924 行情 69.9% vs 61.0%（报告 docs/报告-M8-④-全量历史复现.md）
+- M10/T5 研究面板（截至 2026-12-16，2880 日 / 2675 类比样本）：IV 中位假设与小样本假设未获支持；
+  固定尾部过滤整体 -2.2pp，不采用。详见 `docs/报告-弱势时段归因.md`（不覆盖 M8 原基线）。
 
 ## 文档
 
 - `AGENTS.md` — Agent 协作规约（里程碑 M1-M8）
 - `docs/详细设计-后端与前端.md` — 架构、DB、API、前端、调度、执行建议、模拟盘、隔夜预测、风险预算、UX 与系统设计修订、日志运维升级、交易所规则载入引擎、建议生命周期、行业常情审计（§1-§20）
 - `docs/参考学习-QS知识库.md` — QS 参考知识库的学习报告：日志管理（明细/聚合两级、快照差分、排查 runbook、daily/curr 轮转）、交易所规则载入（规则库+交易日历，已落地 backend/vol/calendar）、其他工程规范（公式三件套、金样本、形状恒等式校验）
+- `docs/报告-弱势时段归因.md` + `docs/report-weak-regime.html` — M10/T5 三假设检验、多空错误结构与固定过滤逐年对照；复现命令 `python analysis_weak_regime.py`（`--rebuild` 重建面板）
 - `波动率决策辅助系统-架构设计与Agent文档.md` — 早期架构文档
 
 ## 单机版打包（M8-③）

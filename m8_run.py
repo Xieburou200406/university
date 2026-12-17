@@ -148,6 +148,16 @@ def walk_forward_yearly(df):
     return pd.DataFrame(out)
 
 
+def monthly_attribution(df, year=None, ana=None):
+    """M10/T5 新增只读入口：逐月命中率 × 类比五特征；不改旧回测口径。
+
+    year 可传 "2019" 等筛年；真正计算在新分析模块，避免把研究切片耦合进引擎。
+    """
+    from analysis_weak_regime import monthly_attribution as _monthly
+    out = _monthly(df, ana=ana)
+    return out[out["year"] == str(year)].reset_index(drop=True) if year is not None else out
+
+
 def yearly_focus(df, years=FOCUS_YEARS):
     """极端行情月度明细：指定年份逐月样本数与命中率。"""
     iv = df["iv_near"].tolist()
