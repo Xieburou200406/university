@@ -183,6 +183,17 @@ cal = get_calendar()
 st.sidebar.caption(cal.status_label())
 
 
+@st.cache_data(ttl=60, show_spinner=False)
+def _iv_liquidity_scores(codes):
+    """显式点击后才联网的近月盘口评分；任何异常都返回空映射，页面继续可读。"""
+    try:
+        from api.services import fetch_live_quotes
+        from vol.pricing.liquidity import score_liquidity_quotes
+        return score_liquidity_quotes(fetch_live_quotes(list(codes)))
+    except Exception:
+        return {code: None for code in codes}
+
+
 @st.cache_data(ttl=60)
 def _iv_degrade_state() -> bool:
     """§17.6 降级角标：正式库最近 3 日 iv_pct_120 连续两日单日变动 > 0.30 → True。
@@ -271,11 +282,39 @@ with tab1:
     tb["偏离bp"] = tb["dev_bp"].round(0)
     tb["载体"] = np.where(tb["dev_bp"].abs() > 200, "⭐ 推荐执行载体", "")
     tb = tb.sort_values(["strike", "cp"])
+
+    # M10/T4：实时盘口只在用户显式点击后加载；缓存页打开、断网均显示“—”。
+    _codes = tuple(sorted(tb["code"].astype(str).tolist()))
+    if st.button("加载 / 刷新实时流动性评分", key="tb1_load_liquidity",
+                 help="并行读取近月合约盘口；评分 = 买卖价差 60% + 成交量分位 25% + 持仓量分位 15%"):
+        _iv_liquidity_scores.clear()                 # 显式刷新优先于 60 秒缓存
+        st.session_state["tb1_liquidity"] = {
+            "asof": d, "scores": _iv_liquidity_scores(_codes),
+            "loaded_at": datetime.now().strftime("%H:%M:%S")}
+    _liq_state = st.session_state.get("tb1_liquidity") or {}
+    _liq_scores = _liq_state.get("scores", {}) if _liq_state.get("asof") == d else {}
+    tb["流动性"] = tb["code"].astype(str).map(_liq_scores)
+    if _liq_state.get("asof") == d:
+        _valid_n = int(tb["流动性"].notna().sum())
+        st.caption(f"实时盘口评分 {_valid_n}/{len(tb)} 个有效 · 加载于 {_liq_state.get('loaded_at', '—')}"
+                   + ("；未返回盘口的合约显示 —" if _valid_n < len(tb) else ""))
+    else:
+        st.caption("流动性评分尚未加载（显示 —）；点击上方按钮显式联网，断网不会阻塞本页。")
+
     _only_carrier = st.checkbox("只看推荐执行载体（|偏离| > 2 个 IV 点）", key="tb1_carrier_only")
     _show = tb[tb["载体"] != ""] if _only_carrier else tb
-    st.dataframe(_show[["code", "sym", "cp", "strike", "档位", "偏移档数", "delta", "IV%", "偏离bp", "载体"]],
-                 use_container_width=True, height=360, hide_index=True)
+    _columns = ["code", "sym", "cp", "strike", "档位", "偏移档数", "delta", "IV%", "流动性", "偏离bp", "载体"]
+
+    def _mark_low_liquidity(row):
+        """低于 40 分整行浅红；无盘口不标色，避免把缺数据误判为低流动性。"""
+        return (["background-color: #FDECEC"] * len(row)
+                if pd.notna(row["流动性"]) and row["流动性"] < 40 else [""] * len(row))
+
+    _styled = (_show[_columns].style.apply(_mark_low_liquidity, axis=1)
+               .format({"流动性": lambda value: "—" if pd.isna(value) else f"{value:.0f}"}))
+    st.dataframe(_styled, use_container_width=True, height=360, hide_index=True)
     st.caption("档位口径：|K/F−1|<2% = ATM；偏移档数按档距 0.025 元折算；delta 为交易所官方口径。"
+               "流动性 <40 分整行浅红提示（仅提醒，不自动下单）。"
                "⭐ = 收盘 IV 显著偏离拟合曲线（>2 个 IV 点）的合约——偏离是机会也是陷阱，执行前核对盘口。")
 
 # ---------- Tab2 信号台 ----------

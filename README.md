@@ -37,7 +37,7 @@ streamlit run app.py --server.port 8501
 # 4) 数据库迁移（正式库 data/vol.db）
 cd backend && alembic upgrade head && cd ..
 
-# 5) 测试（181 个，全部离线）
+# 5) 测试（185 个，全部离线）
 python -m pytest backend/tests -q
 ```
 
@@ -52,7 +52,7 @@ vol-demo/
 │  ├─ db/             # SQLAlchemy 2.0 模型（9 表）+ Alembic 迁移 + 会话工厂
 │  ├─ api/            # FastAPI 壳层：routers/schemas/services（M5-④）
 │  ├─ config.yaml     # 全部魔法数字（window=120, vega_limit=881, ...）
-│  └─ tests/          # 181 个单测（离线，内存库/临时目录）
+│  └─ tests/          # 185 个单测（离线，内存库/临时目录/AppTest）
 ├─ data/vol.db        # 正式库（WAL）；data/cache/*.csv 为逐日截面缓存
 ├─ m2_run / m3_run    # 管线（调 vol 包；m3 双写正式库）
 ├─ app.py             # Streamlit 面板（读正式库 data/vol.db）

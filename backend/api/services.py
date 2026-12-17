@@ -329,19 +329,13 @@ def generate_advice(session: Session, settings: Settings, signal_id: int) -> Adv
             checks.append({"name": "liquidity_gate", "passed": True,
                            "detail": f"实时盘口不可用（{len(liq_codes)} 个合约），fail-open 跳过并留痕"})
         else:
-            from vol.pricing.liquidity import liquidity_score
-            vlist = [float(q.get("volume") or 0) for q in valid_quotes.values()]
-            olist = [float(q.get("oi") or 0) for q in valid_quotes.values()]
-
-            def _pct_rank(val, arr):
-                return (sum(1 for x in arr if x <= val) / len(arr)) if arr else 1.0
-
+            from vol.pricing.liquidity import score_liquidity_quotes
+            scores = score_liquidity_quotes(valid_quotes)
             low_liq: list[str] = []
             scored_n = 0
-            for c, q in valid_quotes.items():
-                sc = liquidity_score(float(q.get("bid") or 0), float(q.get("ask") or 0),
-                                     _pct_rank(float(q.get("volume") or 0), vlist),
-                                     _pct_rank(float(q.get("oi") or 0), olist))
+            for c, sc in scores.items():
+                if sc is None:
+                    continue
                 scored_n += 1
                 if sc < settings.liq_min_score:
                     low_liq.append(f"{c}({sc:.0f}分)")

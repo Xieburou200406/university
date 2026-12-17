@@ -208,7 +208,7 @@ git -c gc.auto=0 \
 ### M7 组合与风控完整化
 - [x] 用户可在面板添加/删除模拟持仓（M7-⑦：Tab4 真实持仓管理——录入强校验代码可解析/平仓留痕，直连 position 表；模拟盘 Tab6 建账户/下单原有）。
 - [x] 风控条件链 7 条全部实装并逐条展示通过/削减/拒绝状态。（M7-⑥：Vega/Delta/SingleStrike/DeepMoney/CapitalUsage/LiquidityGate/SignalConsistency + 有效期/浮亏/涨跌停，共 10 检查全落 verdict_json.checks）
-- [x] 流动性评分：买卖价差 + 挂单量合成 0–100 分（纯函数 `vol.pricing.liquidity`；M7-⑥ 接入建议卡 LiquidityGate——OPEN 持仓实时盘口逐合约并行抓，断网 fail-open 留痕；IV 监控页逐合约评分列未加）。
+- [x] 流动性评分：买卖价差 + 量/持仓分位合成 0–100 分（纯函数 `vol.pricing.liquidity`；M7-⑥ 接入建议卡 LiquidityGate——OPEN 持仓实时盘口逐合约并行抓，断网 fail-open 留痕；M10/T4 已补 IV 监控页逐合约评分列，显式点击加载、缺盘口显示“—”、<40 分浅红提示）。
 - [x] 合约档位标注（平值/虚值/实值 ± 档位数）+ 推荐开仓载体筛选。（M7-⑦：Tab1 近月合约档位表——tier_of + 档距 0.025 折算偏移档数 + |偏离|>2 IV 点标 ⭐ 推荐执行载体，可一键筛选）
 
 ### M8 交付打磨
